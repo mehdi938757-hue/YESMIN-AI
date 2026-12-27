@@ -34,7 +34,7 @@ jobs:
         env:
           KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: echo "$KS" | base64 -d > app/release.jks
-      - run: chmod +x gradlew && ./gradlew :app:assembleRelease -PappId=ai.yasmina -PappName=Yasmin
+      - run: chmod +x gradlew && ./gradlew :app:assembleRelease -PappId=ai.yasmina -PappName=Yasmin -Pnetcap=bundle
       - uses: actions/upload-artifact@v4
         with:
           name: Yasmin-apk

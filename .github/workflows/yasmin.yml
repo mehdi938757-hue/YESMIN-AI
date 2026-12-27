@@ -1,0 +1,41 @@
+name: Yasmin APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git submodule update --init --depth 1 termux-am termux-terminal-emulator
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agy_ide_bridge/go.mod
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Yasmin chat jodo
+        run: |
+          python3 - <<'EOF'
+          p='app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          a='<activity android:name="ai.antigem.yasmin.YasminActivity" android:exported="true" android:label="Yasmin Chat" android:taskAffinity="ai.antigem.yasmin" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
+          assert '</application>' in s
+          open(p,'w').write(s.replace('</application>', a+'</application>'))
+          s=open(p).read()
+          svc='<service android:name="ai.antigem.yasmin.YasminControlService" android:label="Yasmin Control" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/yasmin_access"/></service>'
+          q='<queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>'
+          s=s.replace('</application>', svc+'</application>'+q)
+          open(p,'w').write(s)
+          EOF
+      - name: Keystore
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: echo "$KS" | base64 -d > app/release.jks
+      - run: chmod +x gradlew && ./gradlew :app:assembleRelease -PappId=ai.yasmina -PappName=Yasmin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yasmin-apk
+          path: app/build/outputs/apk/release/*.apk
